@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131b23" media="(prefers-color-scheme: dark)">
+<title>标签备份</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --ink: #16212b;
+    --muted: #5d6c7a;
+    --line: #d3dbe3;
+    --action: #16212b;
+    --action-ink: #ffffff;
+    --bad: #b3261e;
+    --warn: #8a5a00;
+    --c-grey: #7d838c;
+    --c-blue: #3f7de0;
+    --c-red: #dc4b4b;
+    --c-yellow: #d9a000;
+    --c-green: #2f9e5a;
+    --c-pink: #d9559b;
+    --c-purple: #8b5cf6;
+    --c-cyan: #12a3bf;
+    --c-orange: #e8772e;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121a22;
+      --surface: #1a2430;
+      --ink: #e6edf3;
+      --muted: #97a7b6;
+      --line: #2b3a48;
+      --action: #e6edf3;
+      --action-ink: #121a22;
+      --bad: #ff8a80;
+      --warn: #e8b84a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input {
+    font: inherit;
+    color: var(--ink);
+  }
+  button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-height: 40px;
+  }
+  button.primary { background: var(--action); color: var(--action-ink); border-color: var(--action); font-weight: 600; }
+  button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  header.bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: calc(env(safe-area-inset-top, 0) + 10px) 14px 10px;
+  }
+  .bar-in { max-width: 760px; margin: 0 auto; }
+  .bar-top { display: flex; align-items: center; gap: 8px; }
+  .bar-top h1 { font-size: 18px; margin: 0; flex: 1; letter-spacing: .01em; }
+  #q {
+    width: 100%;
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 9px 12px;
+    min-height: 42px;
+  }
+
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 48px; }
+  .notice { padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; margin-bottom: 14px; }
+  .notice.bad { color: var(--bad); border-color: var(--bad); }
+  .notice.warn { color: var(--warn); border-color: var(--warn); }
+  .muted { color: var(--muted); }
+
+  #settings { margin-bottom: 16px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  #settings label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  #settings label:first-child { margin-top: 0; }
+  #settings input { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 12px; min-height: 42px; }
+  #settings .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  #settings .btns { display: flex; gap: 8px; margin-top: 14px; }
+
+  .device { margin-bottom: 26px; }
+  .device-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 4px; }
+  .device-head h2 { font-size: 17px; margin: 0; }
+  .device-head .browser { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+  .device-meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .device-meta.stale { color: var(--warn); }
+
+  .win { margin: 12px 0 0; }
+  .win-title { font-size: 13px; color: var(--muted); margin: 0 0 6px 2px; }
+
+  .seg { margin-bottom: 8px; border-radius: 10px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+  details.group { border-left: 5px solid var(--gc, var(--c-grey)); }
+  details.group > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    min-height: 44px;
+    background: color-mix(in srgb, var(--gc, var(--c-grey)) 13%, var(--surface));
+    font-weight: 650;
+    user-select: none;
+  }
+  details.group > summary::-webkit-details-marker { display: none; }
+  details.group > summary .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details.group > summary .name.empty { font-weight: 500; color: var(--muted); }
+  details.group > summary .count { font-weight: 400; font-size: 13px; color: var(--muted); }
+  details.group > summary .chev {
+    width: 8px; height: 8px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(-45deg);
+    margin-right: 2px;
+  }
+  details.group[open] > summary .chev { transform: rotate(45deg); }
+
+  .tabs { list-style: none; margin: 0; padding: 0; }
+  .tabs li + li { border-top: 1px solid var(--line); }
+  a.tab { display: flex; align-items: center; gap: 11px; padding: 10px 12px; min-height: 52px; }
+  a.tab:active { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .ico { flex: none; width: 20px; height: 20px; border-radius: 5px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 10%, transparent); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .ico img { width: 20px; height: 20px; display: block; }
+  .tab-text { min-width: 0; flex: 1; }
+  .tab-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .tab-host { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pin { flex: none; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+
+  .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <div class="bar-top">
+      <h1>标签备份</h1>
+      <button id="refresh" type="button">刷新</button>
+      <button id="gear" type="button" aria-expanded="false" aria-controls="settings">设置</button>
+    </div>
+    <input id="q" type="search" placeholder="搜索标题或网址" autocomplete="off" aria-label="搜索标签">
+  </div>
+</header>
+
+<main>
+  <section id="settings" hidden>
+    <label for="gistId">Gist ID</label>
+    <input id="gistId" type="text" autocomplete="off" spellcheck="false" autocapitalize="off">
+    <div class="hint">扩展设置页里的 Gist ID。也可以用链接参数预填：<span style="word-break:break-all">?gist=你的ID</span></div>
+
+    <label for="passphrase">加密口令</label>
+    <input id="passphrase" type="password" autocomplete="off" spellcheck="false">
+    <div class="hint">扩展里设置了口令才需要填，和扩展里的必须一致。口令只在本页面里用来解密，不会发送到任何地方。</div>
+
+    <label for="token">GitHub Token（可选）</label>
+    <input id="token" type="password" autocomplete="off" spellcheck="false">
+    <div class="hint">私有 Gist 只要知道 ID 就能读取，不填也可以。填了可以提高 GitHub 的访问频率上限。建议不要在手机上存有写权限的 Token。</div>
+
+    <div class="btns">
+      <button id="save" class="primary" type="button">保存并刷新</button>
+      <button id="clear" type="button">清除本机保存的设置</button>
+    </div>
+  </section>
+
+  <div id="notice"></div>
+  <div id="list"></div>
+</main>
+
+<script>
+'use strict';
+
+const LS_KEY = 'tabbackup.viewer.v1';
+const $ = (s) => document.querySelector(s);
+
+/* ---------- 解密（与扩展里的加密方式对应：PBKDF2-SHA256 + AES-GCM） ---------- */
+// <<CRYPTO
+function b64d(s) {
+  const bin = atob(s);
+  const a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return a;
+}
+async function decryptPayload(env, pass) {
+  const salt = b64d(env.salt), iv = b64d(env.iv), data = b64d(env.data);
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: env.iter || 200000, hash: 'SHA-256' },
+    km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+// CRYPTO>>
+
+/* ---------- 本机设置 ---------- */
+function loadCfg() {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { c = {}; }
+  const fromUrl = new URLSearchParams(location.search).get('gist');
+  if (fromUrl && !c.gistId) c.gistId = fromUrl.trim();
+  return c;
+}
+function saveCfg(c) { try { localStorage.setItem(LS_KEY, JSON.stringify(c)); } catch (e) { /* 隐私模式下可能不可用 */ } }
+
+/* ---------- 工具 ---------- */
+function ago(iso) {
+  const t = new Date(iso).getTime();
+  if (!t) return '时间未知';
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return '刚刚';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
+  return Math.floor(s / 86400) + ' 天前';
+}
+function isStale(iso) {
+  const t = new Date(iso).getTime();
+  return t && Date.now() - t > 3 * 86400 * 1000;
+}
+function hostOf(url) {
+  try { return new URL(url).host || url; } catch (e) { return url; }
+}
+function safeHref(url) { return /^https?:\/\//i.test(url) ? url : ''; }
+function browserLabel(b) { return b === 'firefox' ? 'Firefox' : b === 'chrome' ? 'Chrome' : (b || '浏览器'); }
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function httpMsg(status) {
+  if (status === 404) return '找不到这个 Gist（404）。请检查 Gist ID。';
+  if (status === 401) return 'Token 无效（401）。把 Token 留空，或换一个有效的。';
+  if (status === 403) return 'GitHub 访问频率受限（403）。稍后再试，或在设置里填一个 Token。';
+  return 'GitHub 返回了错误（' + status + '）。';
+}
+
+/* ---------- 数据加载 ---------- */
+let devices = [];
+let loadError = '';
+let loading = false;
+let fetchedAt = 0;
+
+async function loadAll() {
+  if (loading) return;
+  const cfg = loadCfg();
+  if (!cfg.gistId) { devices = []; loadError = ''; showSettings(true); render(); return; }
+  loading = true;
+  $('#refresh').disabled = true;
+  loadError = '';
+  try {
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
+    const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { headers });
+    if (!res.ok) throw new Error(httpMsg(res.status));
+    const gist = await res.json();
+    const names = Object.keys(gist.files || {}).filter((n) => /^tabbackup-.*\.json$/.test(n));
+    devices = await Promise.all(names.map(async (name) => {
+      const f = gist.files[name];
+      let text = f.content;
+      if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url)).text();
+      let obj;
+      try { obj = JSON.parse(text); } catch (e) { return { name, error: '文件内容不是有效的 JSON。' }; }
+      if (obj && obj.encrypted) {
+        if (!cfg.passphrase) return { name, meta: obj, needPass: true };
+        try { return { name, meta: obj, data: await decryptPayload(obj, cfg.passphrase) }; }
+        catch (e) { return { name, meta: obj, error: '口令不正确，或文件已损坏。' }; }
+      }
+      return { name, meta: obj, data: obj };
+    }));
+    devices.sort((a, b) => String((b.meta && b.meta.updatedAt) || '').localeCompare(String((a.meta && a.meta.updatedAt) || '')));
+    fetchedAt = Date.now();
+  } catch (e) {
+    loadError = (e && e.message) ? (e.message.startsWith('Failed to fetch') ? '网络请求失败，请检查网络连接。' : e.message) : String(e);
+  }
+  loading = false;
+  $('#refresh').disabled = false;
+  render();
+}
+
+/* ---------- 渲染 ---------- */
+function segmentsOf(win) {
+  // 按浏览器里的顺序，把连续的、同一标签组的标签合成一段
+  const groups = new Map((win.groups || []).map((g) => [g.id, g]));
+  const segs = [];
+  for (const t of (win.tabs || [])) {
+    const gid = (typeof t.groupId === 'number' && t.groupId >= 0 && groups.has(t.groupId)) ? t.groupId : -1;
+    const last = segs[segs.length - 1];
+    if (last && last.gid === gid) last.tabs.push(t);
+    else segs.push({ gid, group: gid >= 0 ? groups.get(gid) : null, tabs: [t] });
+  }
+  return segs;
+}
+
+function tabRow(t) {
+  const li = el('li');
+  const href = safeHref(t.url);
+  const a = el(href ? 'a' : 'div', 'tab');
+  if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  const ico = el('span', 'ico');
+  const letter = (hostOf(t.url).replace(/^www\./, '')[0] || '?').toUpperCase();
+  if (t.favIconUrl && /^https?:\/\//i.test(t.favIconUrl)) {
+    const img = document.createElement('img');
+    img.src = t.favIconUrl;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => { ico.replaceChildren(document.createTextNode(letter)); });
+    ico.append(img);
+  } else {
+    ico.textContent = letter;
+  }
+  const text = el('span', 'tab-text');
+  text.append(el('span', 'tab-title', t.title || t.url), el('span', 'tab-host', hostOf(t.url)));
+  a.append(ico, text);
+  if (t.pinned) a.append(el('span', 'pin', '固定'));
+  li.append(a);
+  return li;
+}
+
+function matches(t, q) {
+  return (t.title || '').toLowerCase().includes(q) || (t.url || '').toLowerCase().includes(q);
+}
+
+function render() {
+  const list = $('#list');
+  const notice = $('#notice');
+  list.replaceChildren();
+  notice.replaceChildren();
+  const q = $('#q').value.trim().toLowerCase();
+
+  if (loadError) { notice.append(el('div', 'notice bad', loadError)); }
+  if (!loadError && !devices.length && loadCfg().gistId && !loading) {
+    notice.append(el('div', 'notice warn', '这个 Gist 里没有找到备份文件（文件名应以 tabbackup- 开头）。请先在电脑的扩展里点“立即备份”。'));
+  }
+  if (!loadCfg().gistId) {
+    list.append(el('div', 'empty', '先在“设置”里填入 Gist ID。'));
+    return;
+  }
+
+  let anyShown = false;
+  for (const d of devices) {
+    const meta = d.meta || {};
+    const box = el('section', 'device');
+    const head = el('div', 'device-head');
+    head.append(el('h2', null, meta.device || d.name), el('span', 'browser', browserLabel(meta.browser)));
+    box.append(head);
+
+    if (d.error) { box.append(el('div', 'notice bad', d.error)); list.append(box); anyShown = true; continue; }
+    if (d.needPass) {
+      box.append(el('div', 'notice warn', '这份备份已加密。请在“设置”里填写加密口令。'));
+      list.append(box); anyShown = true; continue;
+    }
+
+    const data = d.data;
+    const tabCount = data.windows.reduce((n, w) => n + w.tabs.length, 0);
+    const groupCount = data.windows.reduce((n, w) => n + (w.groups || []).length, 0);
+    const metaLine = el('div', 'device-meta' + (isStale(data.updatedAt) ? ' stale' : ''),
+      `${ago(data.updatedAt)}更新，${tabCount} 个标签，${groupCount} 个标签组` +
+      (isStale(data.updatedAt) ? '。这台设备已经好几天没有更新备份了' : ''));
+    box.append(metaLine);
+
+    let shownInDevice = 0;
+    data.windows.forEach((w, wi) => {
+      const winEl = el('div', 'win');
+      let shownInWin = 0;
+      for (const seg of segsWithFilter(w, q)) {
+        shownInWin++;
+        const wrap = el('div', 'seg');
+        const ul = el('ul', 'tabs');
+        seg.tabs.forEach((t) => ul.append(tabRow(t)));
+        if (seg.group) {
+          const det = el('details', 'group');
+          det.style.setProperty('--gc', 'var(--c-' + (/^[a-z]+$/.test(seg.group.color) ? seg.group.color : 'grey') + ', var(--c-grey))');
+          det.open = q ? true : !seg.group.collapsed;
+          const sum = el('summary');
+          sum.append(el('span', 'chev'));
+          const nm = seg.group.title ? el('span', 'name', seg.group.title) : el('span', 'name empty', '未命名的标签组');
+          sum.append(nm, el('span', 'count', String(seg.tabs.length)));
+          det.append(sum, ul);
+          wrap.append(det);
+        } else {
+          wrap.append(ul);
+        }
+        winEl.append(wrap);
+      }
+      if (shownInWin) {
+        if (data.windows.length > 1) winEl.prepend(el('div', 'win-title', '窗口 ' + (wi + 1)));
+        box.append(winEl);
+        shownInDevice += shownInWin;
+      }
+    });
+    if (q && !shownInDevice) continue;
+    list.append(box);
+    anyShown = true;
+  }
+  if (q && !anyShown) list.append(el('div', 'empty', '没有匹配的标签。'));
+}
+
+function segsWithFilter(win, q) {
+  const segs = segmentsOf(win);
+  if (!q) return segs;
+  const out = [];
+  for (const s of segs) {
+    const groupHit = s.group && (s.group.title || '').toLowerCase().includes(q);
+    const tabs = groupHit ? s.tabs : s.tabs.filter((t) => matches(t, q));
+    if (tabs.length) out.push({ ...s, tabs });
+  }
+  return out;
+}
+
+/* ---------- 设置面板 ---------- */
+function showSettings(show) {
+  $('#settings').hidden = !show;
+  $('#gear').setAttribute('aria-expanded', String(show));
+  if (show) {
+    const c = loadCfg();
+    $('#gistId').value = c.gistId || '';
+    $('#passphrase').value = c.passphrase || '';
+    $('#token').value = c.token || '';
+  }
+}
+
+$('#gear').addEventListener('click', () => showSettings($('#settings').hidden));
+$('#refresh').addEventListener('click', loadAll);
+$('#q').addEventListener('input', render);
+$('#save').addEventListener('click', () => {
+  saveCfg({
+    gistId: $('#gistId').value.trim(),
+    passphrase: $('#passphrase').value,
+    token: $('#token').value.trim(),
+  });
+  showSettings(false);
+  loadAll();
+});
+$('#clear').addEventListener('click', () => {
+  try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+  devices = [];
+  showSettings(true);
+  render();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && fetchedAt && Date.now() - fetchedAt > 60 * 1000) loadAll();
+});
+
+loadAll();
+</script>
+</body>
+</html>
